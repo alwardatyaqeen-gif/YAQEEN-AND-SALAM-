@@ -1,0 +1,2887 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>نظافة الشجرة | منصة ذكية لإدارة النفايات</title>
+
+  <!-- Leaflet -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  />
+
+  <style>
+    :root{
+      --bg:#f3f8f4;
+      --bg-soft:#edf6ef;
+      --card:rgba(255,255,255,.72);
+      --card-solid:#ffffff;
+      --text:#1d2939;
+      --muted:#667085;
+      --primary:#1f7a3d;
+      --primary-2:#2e9d4d;
+      --primary-3:#7ddf95;
+      --danger:#d92d20;
+      --warning:#f59e0b;
+      --info:#2563eb;
+      --success:#16a34a;
+      --border:rgba(255,255,255,.35);
+      --shadow:0 20px 50px rgba(16,24,40,.08);
+      --radius:22px;
+      --glass-blur:16px;
+      --header-bg:rgba(255,255,255,.7);
+    }
+
+    body.dark{
+      --bg:#0b1220;
+      --bg-soft:#101a2d;
+      --card:rgba(17,25,40,.6);
+      --card-solid:#111a2a;
+      --text:#e5eef9;
+      --muted:#a7b6c9;
+      --primary:#55c46e;
+      --primary-2:#3db85c;
+      --primary-3:#8ce79e;
+      --border:rgba(255,255,255,.08);
+      --shadow:0 20px 50px rgba(0,0,0,.35);
+      --header-bg:rgba(11,18,32,.7);
+    }
+
+    *{box-sizing:border-box;margin:0;padding:0}
+    html{scroll-behavior:smooth}
+    body{
+      font-family:Tahoma, Arial, sans-serif;
+      background:
+        radial-gradient(circle at top right, rgba(125,223,149,.18), transparent 25%),
+        radial-gradient(circle at top left, rgba(37,99,235,.08), transparent 20%),
+        linear-gradient(180deg,var(--bg) 0%,var(--bg-soft) 100%);
+      color:var(--text);
+      transition:.3s ease;
+      overflow-x:hidden;
+    }
+
+    a{text-decoration:none;color:inherit}
+    button,input,select,textarea{font-family:inherit}
+    img{max-width:100%;display:block}
+
+    .container{
+      width:min(1280px, 92%);
+      margin:auto;
+    }
+
+    .glass{
+      background:var(--card);
+      backdrop-filter:blur(var(--glass-blur));
+      -webkit-backdrop-filter:blur(var(--glass-blur));
+      border:1px solid var(--border);
+      box-shadow:var(--shadow);
+    }
+
+    .section{
+      padding:40px 0;
+    }
+
+    .section-title{
+      text-align:center;
+      margin-bottom:24px;
+    }
+
+    .section-title h2{
+      font-size:clamp(1.8rem,3vw,2.5rem);
+      color:var(--primary);
+      margin-bottom:10px;
+    }
+
+    .section-title p{
+      color:var(--muted);
+      max-width:800px;
+      margin:auto;
+      line-height:1.9;
+    }
+
+    /* Splash */
+    .splash{
+      position:fixed;
+      inset:0;
+      z-index:99999;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background:
+        radial-gradient(circle at center, rgba(125,223,149,.18), transparent 20%),
+        linear-gradient(135deg,#0f172a,#163b23,#0f172a);
+      color:#fff;
+      transition:opacity .8s ease, visibility .8s ease;
+    }
+    .splash.hide{
+      opacity:0;
+      visibility:hidden;
+    }
+    .splash-box{
+      text-align:center;
+      padding:30px;
+      animation:floatIn 1s ease;
+    }
+    .logo-xl{
+      width:110px;
+      height:110px;
+      margin:0 auto 18px;
+      border-radius:28px;
+      display:grid;
+      place-items:center;
+      font-size:3rem;
+      background:linear-gradient(135deg,#1f7a3d,#7ddf95);
+      box-shadow:0 20px 50px rgba(0,0,0,.22);
+      transform:rotate(-6deg);
+    }
+    .splash h1{
+      font-size:clamp(2rem,5vw,3.6rem);
+      margin-bottom:8px;
+    }
+    .splash p{
+      color:#dbe7f3;
+      margin-bottom:22px;
+      line-height:1.9;
+    }
+    .loading-bar{
+      width:min(360px,85vw);
+      height:12px;
+      border-radius:999px;
+      background:rgba(255,255,255,.15);
+      overflow:hidden;
+      margin:auto;
+    }
+    .loading-bar span{
+      display:block;
+      height:100%;
+      width:0%;
+      border-radius:999px;
+      background:linear-gradient(90deg,#7ddf95,#ffffff,#7ddf95);
+      animation:loadBar 2.4s ease forwards;
+    }
+
+    @keyframes loadBar{
+      to{width:100%}
+    }
+    @keyframes floatIn{
+      from{opacity:0;transform:translateY(20px) scale(.96)}
+      to{opacity:1;transform:translateY(0) scale(1)}
+    }
+
+    /* Header */
+    header{
+      position:sticky;
+      top:0;
+      z-index:999;
+      backdrop-filter:blur(14px);
+      background:var(--header-bg);
+      border-bottom:1px solid var(--border);
+    }
+
+    .nav{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:16px;
+      padding:14px 0;
+      flex-wrap:wrap;
+    }
+
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      font-weight:800;
+      font-size:1.15rem;
+      color:var(--primary);
+    }
+
+    .brand-icon{
+      width:48px;
+      height:48px;
+      border-radius:16px;
+      display:grid;
+      place-items:center;
+      background:linear-gradient(135deg,var(--primary),var(--primary-3));
+      color:#fff;
+      font-size:1.45rem;
+      box-shadow:var(--shadow);
+    }
+
+    .nav-links{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+
+    .nav-links a,
+    .nav-links button{
+      border:none;
+      background:transparent;
+      padding:10px 14px;
+      border-radius:14px;
+      cursor:pointer;
+      color:var(--text);
+      font-weight:700;
+      transition:.25s;
+    }
+
+    .nav-links a:hover,
+    .nav-links button:hover{
+      background:rgba(125,223,149,.16);
+      color:var(--primary);
+    }
+
+    .btn{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap:8px;
+      border:none;
+      cursor:pointer;
+      border-radius:16px;
+      padding:14px 18px;
+      font-weight:800;
+      transition:.25s;
+    }
+    .btn:hover{transform:translateY(-2px)}
+    .btn-primary{
+      background:linear-gradient(135deg,var(--primary),var(--primary-2));
+      color:#fff;
+      box-shadow:0 16px 30px rgba(31,122,61,.22);
+    }
+    .btn-outline{
+      background:var(--card-solid);
+      color:var(--primary);
+      border:1px solid var(--border);
+    }
+    .btn-danger{background:var(--danger);color:#fff}
+    .btn-warning{background:var(--warning);color:#fff}
+    .btn-info{background:var(--info);color:#fff}
+    .btn-success{background:var(--success);color:#fff}
+
+    /* Hero */
+    .hero{
+      padding:44px 0 28px;
+    }
+    .hero-wrap{
+      display:grid;
+      grid-template-columns:1.15fr .85fr;
+      gap:24px;
+      align-items:center;
+    }
+    .hero-left h1{
+      font-size:clamp(2rem,4vw,3.9rem);
+      line-height:1.25;
+      margin-bottom:16px;
+      color:var(--primary);
+    }
+    .hero-left p{
+      color:var(--muted);
+      line-height:1.95;
+      margin-bottom:20px;
+      font-size:1.02rem;
+    }
+    .hero-badges{
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  width:100%;
+  max-width:380px; /* يخليهم متناسقين */
+}
+
+    .hero-badges{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+    }
+    .badge-pill{
+  padding:12px 16px;
+  border-radius:16px;
+  width:100%;
+  background:var(--card-solid);
+  border:1px solid var(--border);
+  text-align:right; /* لأن عربي */
+  font-weight:700;
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  gap:8px;
+}
+
+    .hero-card{
+      padding:22px;
+      border-radius:28px;
+      position:relative;
+      overflow:hidden;
+    }
+    .hero-card::before{
+      content:"";
+      position:absolute;
+      width:180px;
+      height:180px;
+      border-radius:50%;
+      background:rgba(125,223,149,.18);
+      top:-70px;
+      left:-50px;
+      filter:blur(10px);
+    }
+    .hero-card::after{
+      content:"";
+      position:absolute;
+      width:140px;
+      height:140px;
+      border-radius:50%;
+      background:rgba(37,99,235,.12);
+      bottom:-60px;
+      right:-35px;
+      filter:blur(10px);
+    }
+    .hero-card > *{position:relative;z-index:1}
+    .hero-card h3{
+      color:var(--primary);
+      margin-bottom:8px;
+      font-size:1.2rem;
+    }
+    .hero-card p{
+      color:var(--muted);
+      line-height:1.8;
+    }
+    .mini-stats{
+      margin-top:18px;
+      display:grid;
+      grid-template-columns:repeat(2,1fr);
+      gap:12px;
+    }
+    .mini{
+      padding:16px;
+      border-radius:18px;
+      background:rgba(255,255,255,.34);
+      border:1px solid var(--border);
+    }
+    body.dark .mini{
+      background:rgba(255,255,255,.03);
+    }
+    .mini h4{
+      color:var(--muted);
+      margin-bottom:6px;
+      font-size:.9rem;
+    }
+    .mini strong{
+      color:var(--primary);
+      font-size:1.45rem;
+    }
+
+    /* Login */
+    .login-shell{
+      display:grid;
+      grid-template-columns:.9fr 1.1fr;
+      gap:20px;
+      align-items:stretch;
+    }
+    .login-card,.info-card{
+      padding:24px;
+      border-radius:26px;
+    }
+    .login-card h3,.info-card h3{
+      color:var(--primary);
+      margin-bottom:12px;
+    }
+    .field{
+      display:grid;
+      gap:8px;
+      margin-bottom:12px;
+    }
+    label{font-weight:700}
+    input,select,textarea{
+      width:100%;
+      border:1px solid var(--border);
+      background:var(--card-solid);
+      color:var(--text);
+      border-radius:16px;
+      padding:14px;
+      outline:none;
+    }
+    body.dark input,
+    body.dark select,
+    body.dark textarea{
+      background:#0f1727;
+      border-color:rgba(255,255,255,.08);
+    }
+    textarea{resize:vertical;min-height:120px}
+    input:focus,select:focus,textarea:focus{
+      border-color:var(--primary);
+      box-shadow:0 0 0 4px rgba(31,122,61,.08);
+    }
+    .role-switch{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-bottom:14px;
+    }
+    .role-tag{
+      padding:10px 14px;
+      border-radius:999px;
+      cursor:pointer;
+      border:1px solid var(--border);
+      background:var(--card-solid);
+      font-weight:700;
+    }
+    .role-tag.active{
+      background:linear-gradient(135deg,var(--primary),var(--primary-2));
+      color:#fff;
+    }
+
+    /* Dashboard stats */
+    .stats-grid{
+      display:grid;
+      grid-template-columns:repeat(5,1fr);
+      gap:14px;
+      margin-top:18px;
+    }
+    .stat{
+      padding:18px;
+      border-radius:20px;
+    }
+    .stat small{
+      color:var(--muted);
+      display:block;
+      margin-bottom:8px;
+    }
+    .stat strong{
+      font-size:1.6rem;
+      color:var(--primary);
+      display:block;
+    }
+    .stat span{
+      color:var(--muted);
+      font-size:.92rem;
+    }
+
+    /* Layout grids */
+    .grid-2{
+  display:grid;
+  grid-template-columns:0.5fr 0.7fr; /* 🔥 صغرنا المربعات */
+  justify-content:center; /* يخليهم بالنص */
+  gap:10px;
+}
+    .grid-3{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:18px;
+    }
+    .panel{
+      padding:12px;
+      border-radius:18px;
+    }
+    .panel h3{
+      color:var(--primary);
+      margin-bottom:12px;
+      font-size:1.25rem;
+    }
+    .subtext{
+      color:var(--muted);
+      line-height:1.85;
+      margin-bottom:14px;
+    }
+
+    /* Report form */
+    .row-2{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:12px;
+    }
+    .row-3{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:12px;
+    }
+
+    /* Filters */
+    .filters{
+      display:grid;
+      grid-template-columns:repeat(5,1fr) auto;
+      gap:10px;
+      margin:14px 0 16px;
+    }
+
+    .reports-list{
+      display:grid;
+      gap:14px;
+      max-height:760px;
+      overflow:auto;
+      padding-right:4px;
+    }
+    .report-card{
+      border-radius:22px;
+      padding:18px;
+      background:var(--card);
+      border:1px solid var(--border);
+      box-shadow:var(--shadow);
+      animation:fadeUp .35s ease;
+    }
+    @keyframes fadeUp{
+      from{opacity:0;transform:translateY(12px)}
+      to{opacity:1;transform:translateY(0)}
+    }
+
+    .report-top{
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-bottom:10px;
+      align-items:flex-start;
+    }
+    .report-title strong{
+      font-size:1.1rem;
+      color:var(--primary);
+      display:block;
+      margin-bottom:5px;
+    }
+    .report-title small{
+      color:var(--muted);
+    }
+    .chips{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+    }
+    .chip{
+      padding:7px 10px;
+      border-radius:999px;
+      font-size:.8rem;
+      font-weight:800;
+    }
+    .chip.low{background:#def7e4;color:#166534}
+    .chip.medium{background:#fff4d6;color:#9a6700}
+    .chip.high{background:#fee2e2;color:#991b1b}
+    .chip.active{background:#dbeafe;color:#1d4ed8}
+    .chip.solved{background:#dcfce7;color:#166534}
+    .chip.priority-low{background:#ecfdf3;color:#166534}
+    .chip.priority-med{background:#fffbeb;color:#a16207}
+    .chip.priority-high{background:#fef2f2;color:#b91c1c}
+
+    .report-desc{
+      color:var(--text);
+      line-height:1.9;
+      margin:10px 0;
+    }
+    .report-meta{
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      gap:10px;
+      margin:12px 0 14px;
+    }
+    .meta-box{
+      background:rgba(255,255,255,.4);
+      border:1px solid var(--border);
+      border-radius:16px;
+      padding:10px;
+    }
+    body.dark .meta-box{background:rgba(255,255,255,.03)}
+    .meta-box small{
+      color:var(--muted);
+      display:block;
+      margin-bottom:4px;
+    }
+    .meta-box strong{
+      font-size:.95rem;
+    }
+
+    .report-actions{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      margin-top:12px;
+    }
+    .tiny-btn{
+      border:none;
+      cursor:pointer;
+      padding:10px 12px;
+      border-radius:12px;
+      font-weight:800;
+      background:rgba(125,223,149,.16);
+      color:var(--primary);
+    }
+    .tiny-btn.danger{
+      background:rgba(217,45,32,.12);
+      color:var(--danger);
+    }
+    .tiny-btn.info{
+      background:rgba(37,99,235,.12);
+      color:var(--info);
+    }
+    .tiny-btn.warn{
+      background:rgba(245,158,11,.15);
+      color:#b45309;
+    }
+    .tiny-btn.success{
+      background:rgba(22,163,74,.12);
+      color:var(--success);
+    }
+
+    /* Timeline */
+    .timeline{
+      display:grid;
+      gap:10px;
+      margin-top:14px;
+      padding-top:12px;
+      border-top:1px dashed var(--border);
+    }
+    .timeline-step{
+      display:flex;
+      gap:10px;
+      align-items:flex-start;
+    }
+    .timeline-dot{
+      width:14px;
+      height:14px;
+      border-radius:50%;
+      background:var(--primary);
+      margin-top:6px;
+      flex-shrink:0;
+      box-shadow:0 0 0 5px rgba(125,223,149,.16);
+    }
+    .timeline-step div strong{
+      display:block;
+      color:var(--primary);
+      margin-bottom:4px;
+    }
+    .timeline-step div small{
+      color:var(--muted);
+    }
+
+    /* Before After */
+    .before-after{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:10px;
+      margin-top:12px;
+    }
+    .before-after .image-box{
+      border:1px solid var(--border);
+      border-radius:16px;
+      overflow:hidden;
+      background:var(--card-solid);
+    }
+    .image-label{
+      padding:8px 10px;
+      font-weight:800;
+      background:rgba(125,223,149,.16);
+      color:var(--primary);
+      border-bottom:1px solid var(--border);
+    }
+    .image-preview{
+      aspect-ratio:16/10;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      color:var(--muted);
+      background:#eef4f0;
+      overflow:hidden;
+    }
+    body.dark .image-preview{
+      background:#0f1727;
+    }
+    .image-preview img{
+      width:100%;
+      height:100%;
+      object-fit:cover;
+    }
+
+    /* Map */
+    #map{
+      width:100%;
+      min-height:520px;
+      border-radius:22px;
+      overflow:hidden;
+      border:1px solid var(--border);
+    }
+    .map-summary{
+      margin-top:14px;
+      display:grid;
+      grid-template-columns:1.2fr .8fr;
+      gap:16px;
+    }
+    .map-info,.predict-box{
+      padding:18px;
+      border-radius:20px;
+    }
+    .map-info p,.predict-box p{
+      color:var(--muted);
+      line-height:1.9;
+    }
+    .map-info strong,.predict-box strong{
+      color:var(--primary);
+    }
+
+    .hotspot-banner{
+      margin-top:14px;
+      padding:14px 18px;
+      border-radius:18px;
+      display:flex;
+      gap:10px;
+      align-items:center;
+      background:linear-gradient(135deg,rgba(217,45,32,.12),rgba(245,158,11,.12));
+      border:1px solid rgba(217,45,32,.18);
+      color:var(--text);
+      font-weight:800;
+    }
+    .pulse-dot{
+      width:16px;
+      height:16px;
+      border-radius:50%;
+      background:var(--danger);
+      animation:pulse 1.7s infinite;
+      flex-shrink:0;
+    }
+    @keyframes pulse{
+      0%{box-shadow:0 0 0 0 rgba(217,45,32,.55)}
+      70%{box-shadow:0 0 0 18px rgba(217,45,32,0)}
+      100%{box-shadow:0 0 0 0 rgba(217,45,32,0)}
+    }
+
+
+    .risk-indicator{
+      margin-top:16px;
+      padding:14px 18px;
+      border-radius:18px;
+      display:flex;
+      align-items:center;
+      gap:10px;
+      font-weight:800;
+      border:1px solid transparent;
+      box-shadow:var(--shadow);
+    }
+    .risk-indicator.safe{
+      background:linear-gradient(135deg,rgba(22,163,74,.12),rgba(125,223,149,.16));
+      border-color:rgba(22,163,74,.18);
+      color:var(--success);
+    }
+    .risk-indicator.medium{
+      background:linear-gradient(135deg,rgba(245,158,11,.12),rgba(255,244,214,.35));
+      border-color:rgba(245,158,11,.18);
+      color:#b45309;
+    }
+    .risk-indicator.high{
+      background:linear-gradient(135deg,rgba(217,45,32,.12),rgba(245,158,11,.12));
+      border-color:rgba(217,45,32,.18);
+      color:var(--danger);
+    }
+
+    .daily-report{
+      margin-top:18px;
+      padding:18px;
+      border-radius:20px;
+      background:linear-gradient(135deg,rgba(37,99,235,.08),rgba(125,223,149,.10));
+      border:1px solid var(--border);
+    }
+    .daily-report ul{
+      margin-top:10px;
+      padding-right:18px;
+      color:var(--muted);
+      line-height:2;
+    }
+
+    .map-tools{
+      margin-top:14px;
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:16px;
+    }
+    .map-click-card,.nearest-report-card{
+      padding:18px;
+      border-radius:20px;
+    }
+    .map-click-card h3,.nearest-report-card h3{
+      color:var(--primary);
+      margin-bottom:10px;
+    }
+    .map-click-card p,.nearest-report-card p{
+      color:var(--muted);
+      line-height:1.9;
+      margin-bottom:10px;
+    }
+    .map-click-actions{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top:10px;
+    }
+
+    .section-chip{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:8px 12px;
+      border-radius:999px;
+      background:rgba(125,223,149,.15);
+      color:var(--primary);
+      font-weight:800;
+      margin-left:8px;
+      margin-bottom:8px;
+    }
+
+    .floating-report-btn{
+      position:fixed;
+      bottom:22px;
+      left:22px;
+      z-index:999;
+      border:none;
+      border-radius:999px;
+      padding:14px 18px;
+      font-weight:800;
+      background:linear-gradient(135deg,var(--danger),var(--warning));
+      color:#fff;
+      box-shadow:0 18px 35px rgba(217,45,32,.25);
+      cursor:pointer;
+      transition:.25s;
+    }
+    .floating-report-btn:hover{
+      transform:translateY(-2px) scale(1.02);
+    }
+
+    /* Charts */
+    .chart-wrap{
+      position:relative;
+      height:330px;
+    }
+
+    /* QR */
+    .qr-shell{
+      display:grid;
+      grid-template-columns:.75fr 1.25fr;
+      gap:18px;
+      align-items:center;
+    }
+    #qrCode{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      min-height:220px;
+      background:var(--card-solid);
+      border-radius:22px;
+      border:1px dashed var(--border);
+    }
+
+    /* Feature cards */
+    .feature-card{
+      padding:20px;
+      border-radius:22px;
+    }
+    .feature-icon{
+      width:58px;
+      height:58px;
+      border-radius:18px;
+      display:grid;
+      place-items:center;
+      margin-bottom:12px;
+      font-size:1.4rem;
+      background:linear-gradient(135deg,rgba(125,223,149,.25),rgba(37,99,235,.08));
+      color:var(--primary);
+    }
+    .feature-card h3{
+      color:var(--primary);
+      margin-bottom:8px;
+    }
+    .feature-card p{
+      color:var(--muted);
+      line-height:1.85;
+    }
+
+    /* Toast */
+    .toast-wrap{
+      position:fixed;
+      top:86px;
+      left:18px;
+      z-index:9999;
+      display:grid;
+      gap:10px;
+      width:min(360px, calc(100vw - 20px));
+    }
+    .toast{
+      padding:14px 16px;
+      border-radius:18px;
+      box-shadow:var(--shadow);
+      background:var(--card-solid);
+      border-right:6px solid var(--primary);
+      animation:slideIn .35s ease;
+    }
+    .toast.warning{border-right-color:var(--warning)}
+    .toast.danger{border-right-color:var(--danger)}
+    .toast.info{border-right-color:var(--info)}
+    .toast.success{border-right-color:var(--success)}
+    .toast strong{
+      display:block;
+      margin-bottom:4px;
+    }
+    .toast span{
+      color:var(--muted);
+      line-height:1.7;
+      font-size:.95rem;
+    }
+    @keyframes slideIn{
+      from{opacity:0;transform:translateX(-20px)}
+      to{opacity:1;transform:translateX(0)}
+    }
+
+    /* utility */
+    .hide{display:none !important}
+    .center{text-align:center}
+    .muted{color:var(--muted)}
+    .spacer-10{height:10px}
+    .spacer-16{height:16px}
+    .spacer-20{height:20px}
+
+    footer{
+      margin-top:30px;
+      padding:28px 0;
+      background:linear-gradient(135deg,var(--primary),var(--primary-2));
+      color:#fff;
+      text-align:center;
+    }
+
+    @media (max-width:1180px){
+      .stats-grid{grid-template-columns:repeat(3,1fr)}
+      .filters{grid-template-columns:repeat(3,1fr)}
+    }
+
+    @media (max-width:980px){
+      .hero-wrap,.login-shell,.grid-2,.map-summary,.qr-shell{
+        grid-template-columns:1fr;
+      }
+      .grid-3{grid-template-columns:1fr 1fr}
+      .stats-grid{grid-template-columns:repeat(2,1fr)}
+      .report-meta{grid-template-columns:1fr 1fr}
+    }
+
+    @media (max-width:700px){
+      .grid-3,.row-2,.row-3,.before-after,.filters,.stats-grid,.mini-stats,.report-meta{
+        grid-template-columns:1fr;
+      }
+      .nav{
+        justify-content:center;
+      }
+      .hero{
+        padding-top:30px;
+      }
+      .toast-wrap{
+        left:10px;
+        right:10px;
+        width:auto;
+      }
+    }
+    /* =====================
+   🔥 تحسينات جمالية فقط
+===================== */
+
+/* عنوان داخل بوكس */
+.hero-title-box{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:26px;
+  padding:22px 26px;
+  box-shadow:var(--shadow);
+  backdrop-filter:blur(12px);
+  margin-bottom:18px;
+  position:relative;
+  overflow:hidden;
+  animation:fadeInUp .8s ease;
+}
+
+.hero-title-box::before{
+  content:"";
+  position:absolute;
+  width:140px;
+  height:140px;
+  background:rgba(125,223,149,.18);
+  border-radius:50%;
+  top:-50px;
+  left:-40px;
+  filter:blur(14px);
+}
+
+.hero-title-box h1{
+  position:relative;
+  z-index:1;
+}
+
+/* حركة دخول */
+@keyframes fadeInUp{
+  from{
+    opacity:0;
+    transform:translateY(20px);
+  }
+  to{
+    opacity:1;
+    transform:translateY(0);
+  }
+}
+
+/* تحسين الكروت */
+.glass{
+  transition:all .3s ease;
+}
+
+.glass:hover{
+  transform:translateY(-4px);
+  box-shadow:0 25px 60px rgba(0,0,0,.12);
+}
+
+/* تحسين الأزرار */
+.btn{
+  position:relative;
+  overflow:hidden;
+}
+
+.btn::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:rgba(255,255,255,.15);
+  opacity:0;
+  transition:.3s;
+}
+
+.btn:hover::after{
+  opacity:1;
+}
+
+/* تحسين البادجز */
+.badge-pill{
+  transition:.25s;
+}
+
+.badge-pill:hover{
+  transform:scale(1.03);
+  background:rgba(125,223,149,.15);
+}
+
+/* تأثير خفيف للستات */
+.stat:hover{
+  transform:translateY(-3px);
+}
+
+/* تحسين التقرير */
+.report-card:hover{
+  transform:translateY(-3px);
+}
+
+/* أنيميشن عند الظهور */
+.section{
+  animation:fadeInUp .7s ease;
+}
+  </style>
+</head>
+<body>
+  <!-- Splash -->
+  <div class="splash" id="splash">
+    <div class="splash-box">
+      <div class="logo-xl">♻️</div>
+      <h1>نظافة الشجرة</h1>
+      <p>نحو بلدة أنظف بقرارات أذكى وتحليل أسرع ومتابعة أكثر فاعلية</p>
+      <div class="loading-bar"><span></span></div>
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <header>
+    <div class="container nav">
+      <div class="brand">
+        <div class="brand-icon">♻️</div>
+        <span>نظافة الشجرة</span>
+      </div>
+
+      <div class="nav-links">
+        <a href="#home">الرئيسية</a>
+        <a href="#auth">تسجيل الدخول</a>
+        <a href="#dashboard">لوحة التحكم</a>
+        <a href="#reports">البلاغات</a>
+        <a href="#mapSection">الخريطة</a>
+        <a href="#analytics">التحليلات</a>
+        <a href="#awareness">التوعية</a>
+        <button id="themeToggle">🌙 الوضع الليلي</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero" id="home">
+      <div class="container hero-wrap">
+        <div class="hero-left">
+          <div class="hero-title-box">
+  <h1>منصة ذكية لحل مشكلة تكدس النفايات في بلدة الشجرة</h1>
+</div>
+          <p>
+            هذا المشروع يحول مشكلة النفايات إلى بيانات مرئية وقرارات عملية: بلاغات، خريطة ذكية،
+            أولويات تلقائية، تنبؤ بالمناطق الأكثر عرضة للتكدس، مؤشرات أداء، وتقارير تساعد البلدية
+            والمجتمع على التحرك بسرعة وتنظيم.
+          </p>
+
+          <div class="hero-actions">
+            <a href="#reports" class="btn btn-primary">📝 بلغ الآن</a>
+            <a href="#mapSection" class="btn btn-outline">📍 عرض الخريطة</a>
+            <button class="btn btn-info" id="exportPdfBtnTop">📄 تصدير PDF</button>
+          </div>
+
+          <div class="hero-badges">
+            <span class="badge-pill">⚡ إشعارات فورية</span>
+            <span class="badge-pill">🤖 توقع ذكي</span>
+            <span class="badge-pill">📊 تحليلات ورسوم</span>
+            <span class="badge-pill">📱 متجاوب على كل الأجهزة</span>
+            <span class="badge-pill">💾 حفظ تلقائي Local Storage</span>
+          </div>
+
+          <div class="risk-indicator medium" id="riskIndicator">
+            <div class="pulse-dot" style="width:14px;height:14px;animation:none;"></div>
+            <span id="riskIndicatorText">حالة البلدة الآن: يتم التحليل...</span>
+          </div>
+
+        </div>
+
+        <div class="hero-card glass">
+          <h3>ملخص فوري</h3>
+          <p>واجهة مباشرة تُظهر وضع البلدة الحالي وأهم المناطق التي تحتاج تدخلاً عاجلًا.</p>
+
+          <div class="mini-stats">
+            <div class="mini">
+              <h4>إجمالي البلاغات</h4>
+              <strong id="heroTotalReports">0</strong>
+            </div>
+            <div class="mini">
+              <h4>مؤشر النظافة العام</h4>
+              <strong id="heroCleanliness">0%</strong>
+            </div>
+            <div class="mini">
+              <h4>أخطر منطقة</h4>
+              <strong id="heroHotspot">-</strong>
+            </div>
+            <div class="mini">
+              <h4>المنطقة المتوقعة</h4>
+              <strong id="heroPrediction">-</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Login -->
+    <section class="section" id="auth">
+      <div class="container">
+        <div class="section-title">
+          <h2>تسجيل دخول بسيط</h2>
+          <p>يدعم نوعين من الاستخدام: مستخدم عادي للإبلاغ، ومسؤول لمتابعة البلاغات والتحكم بها.</p>
+        </div>
+
+        <div class="login-shell">
+          <div class="login-card glass">
+            <h3>تسجيل الدخول</h3>
+
+            <div class="role-switch">
+              <button class="role-tag active" data-role="citizen">مستخدم عادي</button>
+              <button class="role-tag" data-role="admin">مسؤول</button>
+            </div>
+
+            <div class="field">
+              <label for="loginName">الاسم</label>
+              <input id="loginName" type="text" placeholder="مثال: فاطمة حسين" />
+            </div>
+
+            <div class="field">
+              <label for="loginEmail">البريد الإلكتروني</label>
+              <input id="loginEmail" type="email" placeholder="example@email.com" />
+            </div>
+
+            <div class="field">
+              <label for="loginPassword">كلمة المرور</label>
+              <input id="loginPassword" type="password" placeholder="أدخلي كلمة مرور شكلية" />
+            </div>
+
+            <button class="btn btn-primary" id="loginBtn">دخول</button>
+
+            <div class="spacer-16"></div>
+            <p class="muted">
+              ملاحظة: هذا تسجيل دخول توضيحي للمسابقة، وليس نظام تحقق حقيقي من السيرفر.
+            </p>
+          </div>
+
+          <div class="info-card glass">
+            <h3>كيف يساعد المشروع البلدية؟</h3>
+            <p class="subtext">
+              المشروع لا يكتفي بعرض البلاغات فقط، بل ينظمها حسب الخطورة والأولوية،
+              ويعرض المناطق الحرجة على الخريطة، ويقيس سرعة الاستجابة، ويوفر تقارير قابلة للطباعة.
+            </p>
+
+            <div class="grid-3">
+              <div class="feature-card glass">
+                <div class="feature-icon">🎯</div>
+                <h3>تحديد الأولويات</h3>
+                <p>ترتيب البلاغات حسب مستوى الخطورة وعدد التكرار وقربها من المواقع الحساسة.</p>
+              </div>
+              <div class="feature-card glass">
+                <div class="feature-icon">⏱️</div>
+                <h3>تسريع الاستجابة</h3>
+                <p>معرفة البلاغات التي تحتاج تدخلاً عاجلًا لتقليل الوقت والجهد.</p>
+              </div>
+              <div class="feature-card glass">
+                <div class="feature-icon">📈</div>
+                <h3>دعم اتخاذ القرار</h3>
+                <p>استخدام الإحصائيات والمؤشرات لمعرفة أين يجب إرسال فرق التنظيف أولًا.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dashboard -->
+    <section class="section" id="dashboard">
+      <div class="container">
+        <div class="section-title">
+          <h2>لوحة تحكم الإدارة</h2>
+          <p>تعرض المؤشرات الأساسية، أكثر منطقة خطورة، نسبة النظافة العامة، وسرعة الاستجابة.</p>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat glass">
+            <small>إجمالي البلاغات</small>
+            <strong id="statTotalReports">0</strong>
+            <span>كل البلاغات المسجلة</span>
+          </div>
+          <div class="stat glass">
+            <small>البلاغات النشطة</small>
+            <strong id="statActiveReports">0</strong>
+            <span>بحاجة متابعة</span>
+          </div>
+          <div class="stat glass">
+            <small>تمت المعالجة</small>
+            <strong id="statSolvedReports">0</strong>
+            <span>بلاغات مغلقة</span>
+          </div>
+          <div class="stat glass">
+            <small>أخطر منطقة</small>
+            <strong id="statHotspotArea">-</strong>
+            <span>أعلى مستوى تكدس</span>
+          </div>
+          <div class="stat glass">
+            <small>مؤشر النظافة</small>
+            <strong id="statCleanliness">0%</strong>
+            <span>كلما ارتفع كان الوضع أفضل</span>
+          </div>
+        </div>
+
+        <div class="spacer-20"></div>
+
+        <div class="grid-3">
+          <div class="panel glass">
+            <h3>المناطق التي لم تُنظف منذ مدة</h3>
+            <p class="subtext" id="staleAreasText">لا توجد بيانات بعد.</p>
+          </div>
+
+          <div class="panel glass">
+            <h3>متوسط وقت الاستجابة</h3>
+            <p class="subtext"><strong id="responseTimeText">0</strong> يوم تقريبًا</p>
+            <p class="muted">يتم حسابه من الفرق بين تاريخ إنشاء البلاغ وتاريخ إغلاقه.</p>
+          </div>
+
+          <div class="panel glass">
+            <h3>أفضل توصية الآن</h3>
+            <p class="subtext" id="bestActionText">لا توجد توصية بعد.</p>
+          </div>
+        </div>
+
+        <div class="daily-report glass" id="dailyReportBox">
+          <h3 style="color:var(--primary);margin-bottom:10px;">📄 التقرير اليومي الذكي</h3>
+          <p class="subtext" id="dailyReportSummary">يتم تجهيز تقرير اليوم...</p>
+          <ul id="dailyReportList"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Report Management -->
+    <section class="section" id="reports">
+      <div class="container">
+        <div class="section-title">
+          <h2>إدارة البلاغات</h2>
+          <p>يمكن إضافة بلاغات، تصنيفها، فلترتها، تتبع حالتها، وإرفاق صور قبل وبعد.</p>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel glass">
+            <h3>إرسال بلاغ جديد</h3>
+
+            <form id="reportForm">
+              <div class="row-2">
+                <div class="field">
+                  <label for="reporterName">اسم المُبلِّغ</label>
+                  <input id="reporterName" type="text" placeholder="مثال: فاطمة حسين" required>
+                </div>
+                <div class="field">
+                  <label for="area">المنطقة</label>
+                  <select id="area" required>
+                    <option value="">اختاري المنطقة</option>
+                    <option value="الحي الشرقي">الحي الشرقي</option>
+                    <option value="الحي الغربي">الحي الغربي</option>
+                    <option value="وسط البلدة">وسط البلدة</option>
+                    <option value="المنطقة الشمالية">المنطقة الشمالية</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="row-3">
+                <div class="field">
+                  <label for="wasteType">نوع المشكلة</label>
+                  <select id="wasteType" required>
+                    <option value="">اختاري النوع</option>
+                    <option value="نفايات منزلية">نفايات منزلية</option>
+                    <option value="مخلفات بناء">مخلفات بناء</option>
+                    <option value="حاوية ممتلئة">حاوية ممتلئة</option>
+                    <option value="نفايات قرب مدرسة">نفايات قرب مدرسة</option>
+                    <option value="نفايات في شارع عام">نفايات في شارع عام</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="level">مستوى التكدس</label>
+                  <select id="level" required>
+                    <option value="">اختاري المستوى</option>
+                    <option value="منخفض">منخفض</option>
+                    <option value="متوسط">متوسط</option>
+                    <option value="مرتفع">مرتفع</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="street">الحي / الشارع</label>
+                  <input id="street" type="text" placeholder="مثال: قرب السوق الرئيسي">
+                </div>
+              </div>
+
+              <div class="row-3">
+                <div class="field">
+                  <label for="proximity">قرب الموقع من</label>
+                  <select id="proximity">
+                    <option value="لا يوجد">لا يوجد</option>
+                    <option value="مدرسة">مدرسة</option>
+                    <option value="سوق">سوق</option>
+                    <option value="مسجد">مسجد</option>
+                    <option value="منطقة سكنية">منطقة سكنية</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="lat">خط العرض</label>
+                  <input id="lat" type="number" step="any" placeholder="32.50">
+                </div>
+                <div class="field">
+                  <label for="lng">خط الطول</label>
+                  <input id="lng" type="number" step="any" placeholder="35.87">
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="description">وصف المشكلة</label>
+                <textarea id="description" placeholder="اكتبي وصفًا واضحًا للمشكلة..." required></textarea>
+              </div>
+
+              <div class="row-2">
+                <div class="field">
+                  <label for="beforeImage">رابط صورة قبل التنظيف</label>
+                  <input id="beforeImage" type="url" placeholder="https://example.com/before.jpg">
+                </div>
+                <div class="field">
+                  <label for="afterImage">رابط صورة بعد التنظيف</label>
+                  <input id="afterImage" type="url" placeholder="https://example.com/after.jpg">
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-primary">➕ إضافة البلاغ</button>
+            </form>
+          </div>
+
+          <div class="panel glass">
+            <h3>فلترة البلاغات</h3>
+
+            <div class="filters">
+              <select id="filterArea">
+                <option value="الكل">كل المناطق</option>
+                <option value="الحي الشرقي">الحي الشرقي</option>
+                <option value="الحي الغربي">الحي الغربي</option>
+                <option value="وسط البلدة">وسط البلدة</option>
+                <option value="المنطقة الشمالية">المنطقة الشمالية</option>
+              </select>
+
+              <select id="filterLevel">
+                <option value="الكل">كل المستويات</option>
+                <option value="منخفض">منخفض</option>
+                <option value="متوسط">متوسط</option>
+                <option value="مرتفع">مرتفع</option>
+              </select>
+
+              <select id="filterType">
+                <option value="الكل">كل الأنواع</option>
+                <option value="نفايات منزلية">نفايات منزلية</option>
+                <option value="مخلفات بناء">مخلفات بناء</option>
+                <option value="حاوية ممتلئة">حاوية ممتلئة</option>
+                <option value="نفايات قرب مدرسة">نفايات قرب مدرسة</option>
+                <option value="نفايات في شارع عام">نفايات في شارع عام</option>
+              </select>
+
+              <select id="filterStatus">
+                <option value="الكل">كل الحالات</option>
+                <option value="نشط">نشط</option>
+                <option value="تمت المعالجة">تمت المعالجة</option>
+              </select>
+
+              <select id="sortBy">
+                <option value="newest">الأحدث أولًا</option>
+                <option value="priority">الأولوية الأعلى</option>
+                <option value="oldest">الأقدم أولًا</option>
+              </select>
+
+              <button class="btn btn-outline" id="clearFilters" type="button">مسح</button>
+            </div>
+
+            <div class="report-actions" style="margin-bottom:14px;">
+              <button class="btn btn-info" id="exportPdfBtn">📄 تصدير تقرير PDF</button>
+              <button class="btn btn-outline" id="seedDataBtn">✨ إضافة بيانات تجريبية</button>
+              <button class="btn btn-danger" id="resetDataBtn">🗑️ إعادة ضبط البيانات</button>
+            </div>
+
+            <div class="reports-list" id="reportsList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Map -->
+    <section class="section" id="mapSection">
+      <div class="container">
+        <div class="section-title">
+          <h2>الخريطة التفاعلية والـ Heat Zones</h2>
+          <p>الخريطة تعرض البلاغات حسب أماكنها مع تمييز أكثر المناطق تضررًا، وإظهار دوائر حرارية حسب شدة التكدس.</p>
+        </div>
+
+        <div class="panel glass">
+          <div id="map"></div>
+
+          <div class="hotspot-banner" id="hotspotBanner">
+            <div class="pulse-dot"></div>
+            <span>لا توجد منطقة حرجة الآن.</span>
+          </div>
+
+          <div class="map-summary">
+            <div class="map-info glass">
+              <h3>تفاصيل المنطقة الحالية</h3>
+              <p id="mapInfoText">اضغطي على أي علامة في الخريطة لعرض تفاصيلها هنا.</p>
+            </div>
+
+            <div class="predict-box glass">
+              <h3>التوقع الذكي</h3>
+              <p id="predictionText">لا يوجد توقع بعد.</p>
+            </div>
+          </div>
+
+          <div class="map-tools">
+            <div class="map-click-card glass">
+              <h3>الإبلاغ من الخريطة مباشرة</h3>
+              <p id="mapClickInfo">اضغطي على أي مكان داخل بلدة الشجرة ليتم تحديده تلقائيًا ثم ابدئي البلاغ فورًا.</p>
+              <div class="map-click-actions">
+                <button class="btn btn-primary" id="reportHereBtn" type="button">📝 أبلغ هنا</button>
+                <button class="btn btn-outline" id="clearMapSelectionBtn" type="button">❌ إلغاء التحديد</button>
+              </div>
+            </div>
+
+            <div class="nearest-report-card glass">
+              <h3>أقرب بلاغ من الموقع المحدد</h3>
+              <p id="nearestReportText">اختاري نقطة من الخريطة أولًا لعرض أقرب بلاغ موجود.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Analytics -->
+    <section class="section" id="analytics">
+      <div class="container">
+        <div class="section-title">
+          <h2>التحليلات والإحصائيات</h2>
+          <p>رسوم بيانية ومؤشرات تساعد على فهم الوضع الحالي واتخاذ قرارات أفضل.</p>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel glass">
+            <h3>توزيع البلاغات حسب المناطق</h3>
+            <div class="chart-wrap">
+              <canvas id="areasChart"></canvas>
+            </div>
+          </div>
+
+          <div class="panel glass">
+            <h3>أنواع المشاكل المسجلة</h3>
+            <div class="chart-wrap">
+              <canvas id="typesChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="spacer-20"></div>
+
+        <div class="grid-2">
+          <div class="panel glass">
+            <h3>حالة البلاغات</h3>
+            <div class="chart-wrap">
+              <canvas id="statusChart"></canvas>
+            </div>
+          </div>
+
+          <div class="panel glass">
+            <h3>مستوى التكدس</h3>
+            <div class="chart-wrap">
+              <canvas id="levelsChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Before After -->
+    <section class="section" id="beforeAfterSection">
+      <div class="container">
+        <div class="section-title">
+          <h2>مقارنة قبل / بعد</h2>
+          <p>عرض الأثر الحقيقي للمشروع من خلال مقارنة حالة الموقع قبل التنظيف وبعده.</p>
+        </div>
+
+        <div class="panel glass">
+          <h3>آخر بلاغ يحتوي على صور</h3>
+          <div id="beforeAfterShowcase">
+            <p class="muted center">لا توجد صور معروضة حاليًا.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- QR -->
+    <section class="section" id="qrSection">
+      <div class="container">
+        <div class="section-title">
+          <h2>QR Code للإبلاغ السريع</h2>
+          <p>يمكن مشاركة هذا الرمز ليصل المستخدم مباشرة إلى صفحة الإبلاغ داخل الموقع.</p>
+        </div>
+
+        <div class="panel glass qr-shell">
+          <div id="qrCode"></div>
+          <div>
+            <h3>استخدام الرمز</h3>
+            <p class="subtext">
+              يتم وضع QR Code في المدرسة أو البلدية أو الأماكن العامة. عند مسحه،
+              ينتقل المستخدم مباشرة إلى قسم البلاغات لتسجيل المشكلة بسرعة.
+            </p>
+            <div class="grid-3">
+              <div class="feature-card glass">
+                <div class="feature-icon">⚡</div>
+                <h3>إبلاغ أسرع</h3>
+                <p>الوصول الفوري لنموذج البلاغ دون البحث داخل الموقع.</p>
+              </div>
+              <div class="feature-card glass">
+                <div class="feature-icon">🏫</div>
+                <h3>مناسب للمؤسسات</h3>
+                <p>يمكن وضعه في المدارس والبلدية والمراكز المجتمعية.</p>
+              </div>
+              <div class="feature-card glass">
+                <div class="feature-icon">📲</div>
+                <h3>سهل على الهاتف</h3>
+                <p>المستخدم يفتح الموقع مباشرة من هاتفه بطريقة عملية جدًا.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Goals/Impact/Tech -->
+    <section class="section" id="awareness">
+      <div class="container">
+        <div class="section-title">
+
+  <button class="floating-report-btn" id="floatingReportBtn">📝 بلغ الآن</button>
+
+  <footer>
+    <div class="container">
+      © 2026 مشروع نظافة الشجرة | منصة ذكية لتنظيم بلاغات النفايات واتخاذ قرارات أفضل
+    </div>
+  </footer>
+
+  <!-- Libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.heat/dist/leaflet-heat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs/qrcode.min.js"></script>
+
+  <script>
+    /* ===============================
+       Data and State
+    =============================== */
+    const STORAGE_KEY = "shajara_waste_reports_v3";
+    const THEME_KEY = "shajara_theme_v3";
+    const USER_KEY = "shajara_user_v3";
+
+    let currentRole = "citizen";
+    let reports = loadReports();
+    let charts = {};
+    let map, markerLayer, heatLayer, hotspotCircle, mapClickMarker, shajaraBoundary;
+
+    const areaDefaults = {
+      "الحي الشرقي": { lat: 32.5095, lng: 35.9010 },
+      "الحي الغربي": { lat: 32.5073, lng: 35.8940 },
+      "وسط البلدة": { lat: 32.5054, lng: 35.8975 },
+      "المنطقة الشمالية": { lat: 32.5128, lng: 35.8978 }
+    };
+
+    const SHAJARA_CENTER = [32.5078, 35.8972];
+    const SHAJARA_BOUNDS = L.latLngBounds(
+      [32.5000, 35.8900],
+      [32.5150, 35.9100]
+    );
+
+    function defaultSeedData(){
+      const now = new Date();
+      return [
+        {
+          id: Date.now() + 1,
+          name: "أحمد",
+          area: "الحي الغربي",
+          wasteType: "حاوية ممتلئة",
+          level: "مرتفع",
+          street: "قرب المدرسة",
+          proximity: "مدرسة",
+          lat: 32.5073,
+          lng: 35.8940,
+          description: "تكدس شديد وروائح مزعجة بجانب الحاوية الرئيسية.",
+          beforeImage: "https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?auto=format&fit=crop&w=1200&q=80",
+          afterImage: "",
+          status: "نشط",
+          createdAt: new Date(now.getTime() - 1000*60*60*24*5).toISOString(),
+          solvedAt: null,
+          timeline: [
+            { title: "تم تقديم البلاغ", date: new Date(now.getTime() - 1000*60*60*24*5).toLocaleString("ar-EG"), note: "تم تسجيل بلاغ جديد في النظام." },
+            { title: "تمت مراجعة البلاغ", date: new Date(now.getTime() - 1000*60*60*24*4).toLocaleString("ar-EG"), note: "تم تصنيفه ضمن الأولوية العالية." }
+          ]
+        },
+        {
+          id: Date.now() + 2,
+          name: "سارة",
+          area: "وسط البلدة",
+          wasteType: "نفايات منزلية",
+          level: "متوسط",
+          street: "السوق الرئيسي",
+          proximity: "سوق",
+          lat: 32.5054,
+          lng: 35.8975,
+          description: "تراكم نفايات قرب المحلات يحتاج متابعة قريبة.",
+          beforeImage: "https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=1200&q=80",
+          afterImage: "",
+          status: "نشط",
+          createdAt: new Date(now.getTime() - 1000*60*60*24*3).toISOString(),
+          solvedAt: null,
+          timeline: [
+            { title: "تم تقديم البلاغ", date: new Date(now.getTime() - 1000*60*60*24*3).toLocaleString("ar-EG"), note: "أُضيف بلاغ جديد." }
+          ]
+        },
+        {
+          id: Date.now() + 3,
+          name: "محمد",
+          area: "الحي الشرقي",
+          wasteType: "نفايات في شارع عام",
+          level: "منخفض",
+          street: "الشارع الفرعي",
+          proximity: "منطقة سكنية",
+          lat: 32.5095,
+          lng: 35.9010,
+          description: "مخلفات بسيطة تم التعامل معها.",
+          beforeImage: "https://images.unsplash.com/photo-1503596476-1c12a8ba09a9?auto=format&fit=crop&w=1200&q=80",
+          afterImage: "https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=1200&q=80",
+          status: "تمت المعالجة",
+          createdAt: new Date(now.getTime() - 1000*60*60*24*9).toISOString(),
+          solvedAt: new Date(now.getTime() - 1000*60*60*24*7).toISOString(),
+          timeline: [
+            { title: "تم تقديم البلاغ", date: new Date(now.getTime() - 1000*60*60*24*9).toLocaleString("ar-EG"), note: "تم تسجيل البلاغ." },
+            { title: "تم إرسال تنبيه", date: new Date(now.getTime() - 1000*60*60*24*8).toLocaleString("ar-EG"), note: "تمت إحالة البلاغ لفريق النظافة." },
+            { title: "تم تنظيف الموقع", date: new Date(now.getTime() - 1000*60*60*24*7).toLocaleString("ar-EG"), note: "تمت المعالجة وإغلاق البلاغ." }
+          ]
+        },
+        {
+          id: Date.now() + 4,
+          name: "ليان",
+          area: "الحي الغربي",
+          wasteType: "نفايات قرب مدرسة",
+          level: "مرتفع",
+          street: "بجانب سور المدرسة",
+          proximity: "مدرسة",
+          lat: 32.5079,
+          lng: 35.8946,
+          description: "تكدس مؤثر على المنطقة المحيطة بالمدرسة.",
+          beforeImage: "https://images.unsplash.com/photo-1528323273322-d81458248d40?auto=format&fit=crop&w=1200&q=80",
+          afterImage: "",
+          status: "نشط",
+          createdAt: new Date(now.getTime() - 1000*60*60*24*2).toISOString(),
+          solvedAt: null,
+          timeline: [
+            { title: "تم تقديم البلاغ", date: new Date(now.getTime() - 1000*60*60*24*2).toLocaleString("ar-EG"), note: "بلاغ جديد عالي الخطورة." }
+          ]
+        },
+        {
+          id: Date.now() + 5,
+          name: "مريم",
+          area: "المنطقة الشمالية",
+          wasteType: "مخلفات بناء",
+          level: "متوسط",
+          street: "قرب الشارع العام",
+          proximity: "منطقة سكنية",
+          lat: 32.5128,
+          lng: 35.8978,
+          description: "وجود مخلفات بناء تحتاج إزالة منظمة.",
+          beforeImage: "https://images.unsplash.com/photo-1518998053901-5348d3961a04?auto=format&fit=crop&w=1200&q=80",
+          afterImage: "",
+          status: "نشط",
+          createdAt: new Date(now.getTime() - 1000*60*60*24*6).toISOString(),
+          solvedAt: null,
+          timeline: [
+            { title: "تم تقديم البلاغ", date: new Date(now.getTime() - 1000*60*60*24*6).toLocaleString("ar-EG"), note: "تم تسجيل البلاغ في المنطقة الشمالية." }
+          ]
+        }
+      ];
+    }
+
+    function loadReports(){
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if(saved){
+        try{
+          return JSON.parse(saved);
+        }catch(e){
+          return defaultSeedData();
+        }
+      }
+      const seed = defaultSeedData();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
+      return seed;
+    }
+
+    function saveReports(){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(reports));
+    }
+
+    /* ===============================
+       DOM
+    =============================== */
+    const toastWrap = document.getElementById("toastWrap");
+    const reportForm = document.getElementById("reportForm");
+    const reportsList = document.getElementById("reportsList");
+    const themeToggle = document.getElementById("themeToggle");
+    const splash = document.getElementById("splash");
+    const beforeAfterShowcase = document.getElementById("beforeAfterShowcase");
+
+    /* ===============================
+       Helpers
+    =============================== */
+    function toast(title, text, type="success"){
+      const div = document.createElement("div");
+      div.className = `toast ${type}`;
+      div.innerHTML = `<strong>${title}</strong><span>${text}</span>`;
+      toastWrap.appendChild(div);
+
+      setTimeout(() => {
+        div.style.opacity = "0";
+        div.style.transform = "translateX(-14px)";
+        setTimeout(()=>div.remove(), 300);
+      }, 3200);
+    }
+
+    function formatDate(iso){
+      if(!iso) return "-";
+      return new Date(iso).toLocaleString("ar-EG");
+    }
+
+    function daysBetween(start, end){
+      const a = new Date(start);
+      const b = new Date(end);
+      const diff = Math.max(0, b - a);
+      return Math.round(diff / (1000*60*60*24));
+    }
+
+    function daysSince(iso){
+      const now = new Date();
+      return daysBetween(iso, now.toISOString());
+    }
+
+    function levelWeight(level){
+      if(level === "مرتفع") return 3;
+      if(level === "متوسط") return 2;
+      return 1;
+    }
+
+    function proximityWeight(proximity){
+      if(proximity === "مدرسة") return 3;
+      if(proximity === "سوق") return 2;
+      if(proximity === "مسجد") return 2;
+      if(proximity === "منطقة سكنية") return 1;
+      return 0;
+    }
+
+    function countAreaActiveReports(area){
+      return reports.filter(r => r.area === area && r.status === "نشط").length;
+    }
+
+    function getPriorityScore(report){
+      let score = 0;
+      score += levelWeight(report.level) * 3;
+      score += proximityWeight(report.proximity) * 2;
+      score += countAreaActiveReports(report.area);
+      score += Math.min(daysSince(report.createdAt), 7);
+      if(report.wasteType === "نفايات قرب مدرسة") score += 3;
+      if(report.wasteType === "حاوية ممتلئة") score += 2;
+      return score;
+    }
+
+    function getPriorityLabel(score){
+      if(score >= 14) return "عالية";
+      if(score >= 8) return "متوسطة";
+      return "منخفضة";
+    }
+
+    function getPriorityClass(label){
+      if(label === "عالية") return "priority-high";
+      if(label === "متوسطة") return "priority-med";
+      return "priority-low";
+    }
+
+    function getHotspot(){
+      const areas = Object.keys(areaDefaults);
+      let hotspot = "-";
+      let maxScore = -1;
+
+      areas.forEach(area => {
+        const active = reports.filter(r => r.area === area && r.status === "نشط");
+        const score = active.reduce((sum, r) => sum + levelWeight(r.level), 0);
+        if(score > maxScore){
+          maxScore = score;
+          hotspot = area;
+        }
+      });
+
+      if(maxScore <= 0) return { area: "-", score: 0 };
+      return { area: hotspot, score: maxScore };
+    }
+
+    function getPrediction(){
+      const areas = Object.keys(areaDefaults);
+      let bestArea = "-";
+      let bestScore = -1;
+      let reason = "لا توجد بيانات كافية.";
+
+      areas.forEach(area => {
+        const areaReports = reports.filter(r => r.area === area && r.status === "نشط");
+        let score = 0;
+        areaReports.forEach(r => {
+          score += levelWeight(r.level) * 2;
+          score += proximityWeight(r.proximity);
+          score += Math.min(daysSince(r.createdAt), 5);
+        });
+
+        if(areaReports.length >= 2) score += 3;
+
+        if(score > bestScore){
+          bestScore = score;
+          bestArea = area;
+        }
+      });
+
+      if(bestScore > 0){
+        reason = `بسبب تكرار البلاغات وارتفاع الخطورة في ${bestArea}.`;
+      }
+
+      return { area: bestArea, score: bestScore, reason };
+    }
+
+    function getCleanlinessIndex(){
+      const active = reports.filter(r => r.status === "نشط").length;
+      const total = reports.length || 1;
+      const solved = reports.filter(r => r.status === "تمت المعالجة").length;
+      const base = Math.round((solved / total) * 100);
+      const penalty = active * 6;
+      return Math.max(0, Math.min(100, base + 40 - penalty));
+    }
+
+    function getAverageResponseTime(){
+      const solved = reports.filter(r => r.status === "تمت المعالجة" && r.solvedAt);
+      if(!solved.length) return 0;
+      const totalDays = solved.reduce((sum, r) => sum + daysBetween(r.createdAt, r.solvedAt), 0);
+      return (totalDays / solved.length).toFixed(1);
+    }
+
+    function getStaleAreas(){
+      const active = reports.filter(r => r.status === "نشط");
+      if(!active.length) return [];
+      const stale = active.filter(r => daysSince(r.createdAt) >= 4);
+      const uniqueAreas = [...new Set(stale.map(r => r.area))];
+      return uniqueAreas;
+    }
+
+    function getBestAction(){
+      const hotspot = getHotspot();
+      if(hotspot.area === "-") return "الوضع مستقر حاليًا.";
+      const severeSchool = reports.find(r => r.status === "نشط" && r.proximity === "مدرسة" && r.level === "مرتفع");
+      if(severeSchool){
+        return `الأولوية الآن: إرسال فريق تنظيف إلى ${severeSchool.area} لأنه قريب من مدرسة وذو خطورة مرتفعة.`;
+      }
+      return `الأولوية الآن: التركيز على ${hotspot.area} لأنها الأكثر تكدسًا حاليًا.`;
+    }
+
+    function createTimelineEntry(title, note){
+      return {
+        title,
+        note,
+        date: new Date().toLocaleString("ar-EG")
+      };
+    }
+
+    function getFilteredReports(){
+      const area = document.getElementById("filterArea").value;
+      const level = document.getElementById("filterLevel").value;
+      const type = document.getElementById("filterType").value;
+      const status = document.getElementById("filterStatus").value;
+      const sortBy = document.getElementById("sortBy").value;
+
+      let list = reports.filter(r => {
+        const areaOk = area === "الكل" || r.area === area;
+        const levelOk = level === "الكل" || r.level === level;
+        const typeOk = type === "الكل" || r.wasteType === type;
+        const statusOk = status === "الكل" || r.status === status;
+        return areaOk && levelOk && typeOk && statusOk;
+      });
+
+      if(sortBy === "priority"){
+        list.sort((a,b) => getPriorityScore(b) - getPriorityScore(a));
+      } else if(sortBy === "oldest"){
+        list.sort((a,b) => new Date(a.createdAt) - new Date(b.createdAt));
+      } else {
+        list.sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+      }
+
+      return list;
+    }
+
+
+    function getOverallRiskLevel(){
+      const active = reports.filter(r => r.status === "نشط");
+      const severity = active.reduce((sum, r) => sum + levelWeight(r.level), 0);
+      if(severity >= 12 || active.length >= 5) return "high";
+      if(severity >= 6 || active.length >= 3) return "medium";
+      return "safe";
+    }
+
+    function getOverallRiskLabel(){
+      const risk = getOverallRiskLevel();
+      if(risk === "high") return "خطر مرتفع";
+      if(risk === "medium") return "خطر متوسط";
+      return "وضع آمن";
+    }
+
+    function getTodayReportData(){
+      const today = new Date().toDateString();
+      const todayReports = reports.filter(r => new Date(r.createdAt).toDateString() === today);
+      const todaySolved = reports.filter(r => r.solvedAt && new Date(r.solvedAt).toDateString() === today);
+      return {
+        created: todayReports.length,
+        solved: todaySolved.length,
+        hotspot: getHotspot().area,
+        recommendation: getBestAction()
+      };
+    }
+
+    function animateValue(element, endValue, suffix=""){
+      if(!element) return;
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if(reduced){
+        element.textContent = `${endValue}${suffix}`;
+        return;
+      }
+      const startValue = parseInt((element.dataset.currentValue || "0"), 10) || 0;
+      const end = parseInt(endValue, 10) || 0;
+      const duration = 900;
+      const startTime = performance.now();
+
+      function step(now){
+        const progress = Math.min((now - startTime) / duration, 1);
+        const value = Math.round(startValue + (end - startValue) * progress);
+        element.textContent = `${value}${suffix}`;
+        if(progress < 1){
+          requestAnimationFrame(step);
+        } else {
+          element.dataset.currentValue = String(end);
+        }
+      }
+      requestAnimationFrame(step);
+    }
+
+    function findNearestArea(lat, lng){
+      let nearestArea = "وسط البلدة";
+      let bestDistance = Infinity;
+      Object.entries(areaDefaults).forEach(([area, coords]) => {
+        const distance = Math.hypot(lat - coords.lat, lng - coords.lng);
+        if(distance < bestDistance){
+          bestDistance = distance;
+          nearestArea = area;
+        }
+      });
+      return nearestArea;
+    }
+
+    function getDistanceMeters(lat1, lng1, lat2, lng2){
+      const R = 6371000;
+      const toRad = d => d * Math.PI / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a = Math.sin(dLat/2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+        Math.sin(dLng/2) ** 2;
+      return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)));
+    }
+
+    function updateNearestReport(lat, lng){
+      const activeReports = reports.filter(r => r.status === "نشط");
+      const el = document.getElementById("nearestReportText");
+      if(!activeReports.length){
+        el.textContent = "لا توجد بلاغات نشطة حاليًا.";
+        return;
+      }
+      let nearest = activeReports[0];
+      let best = getDistanceMeters(lat, lng, nearest.lat, nearest.lng);
+      activeReports.forEach(report => {
+        const dist = getDistanceMeters(lat, lng, report.lat, report.lng);
+        if(dist < best){
+          best = dist;
+          nearest = report;
+        }
+      });
+      el.innerHTML = `أقرب بلاغ من الموقع المحدد هو <strong>${nearest.area}</strong> ويبعد تقريبًا <strong>${best}</strong> متر.`;
+    }
+
+    function fillReportFromMap(lat, lng){
+      const nearestArea = findNearestArea(lat, lng);
+      document.getElementById("lat").value = lat.toFixed(6);
+      document.getElementById("lng").value = lng.toFixed(6);
+      document.getElementById("area").value = nearestArea;
+      document.getElementById("street").focus();
+      document.getElementById("mapClickInfo").innerHTML = `تم تحديد الموقع داخل <strong>${nearestArea}</strong> عند الإحداثيات <strong>${lat.toFixed(5)}, ${lng.toFixed(5)}</strong>.`;
+      updateNearestReport(lat, lng);
+    }
+
+
+    /* ===============================
+       Render
+    =============================== */
+    function renderDashboard(){
+      const total = reports.length;
+      const active = reports.filter(r => r.status === "نشط").length;
+      const solved = reports.filter(r => r.status === "تمت المعالجة").length;
+      const hotspot = getHotspot();
+      const prediction = getPrediction();
+      const cleanliness = getCleanlinessIndex();
+
+      animateValue(document.getElementById("heroTotalReports"), total);
+      animateValue(document.getElementById("heroCleanliness"), cleanliness, "%");
+      document.getElementById("heroHotspot").textContent = hotspot.area;
+      document.getElementById("heroPrediction").textContent = prediction.area;
+
+      animateValue(document.getElementById("statTotalReports"), total);
+      animateValue(document.getElementById("statActiveReports"), active);
+      animateValue(document.getElementById("statSolvedReports"), solved);
+      document.getElementById("statHotspotArea").textContent = hotspot.area;
+      animateValue(document.getElementById("statCleanliness"), cleanliness, "%");
+
+      const riskLevel = getOverallRiskLevel();
+      const riskIndicator = document.getElementById("riskIndicator");
+      riskIndicator.className = `risk-indicator ${riskLevel}`;
+      document.getElementById("riskIndicatorText").textContent = `🚨 حالة البلدة الآن: ${getOverallRiskLabel()}`;
+
+      const daily = getTodayReportData();
+      document.getElementById("dailyReportSummary").innerHTML = `
+        هذا ملخص يومي سريع للحالة الحالية داخل بلدة الشجرة.
+      `;
+      document.getElementById("dailyReportList").innerHTML = `
+        <li>عدد البلاغات الجديدة اليوم: <strong>${daily.created}</strong></li>
+        <li>عدد البلاغات التي تمت معالجتها اليوم: <strong>${daily.solved}</strong></li>
+        <li>أكثر منطقة تحتاج متابعة الآن: <strong>${daily.hotspot}</strong></li>
+        <li>التوصية الذكية الحالية: <strong>${daily.recommendation}</strong></li>
+      `;
+
+      const stale = getStaleAreas();
+      document.getElementById("staleAreasText").innerHTML = stale.length
+        ? `المناطق التي تحتاج متابعة لأنها لم تُنظف منذ عدة أيام: <strong>${stale.join("، ")}</strong>`
+        : "لا توجد مناطق متأخرة في المعالجة حاليًا.";
+
+      document.getElementById("responseTimeText").textContent = getAverageResponseTime();
+      document.getElementById("bestActionText").textContent = getBestAction();
+      document.getElementById("predictionText").innerHTML =
+        prediction.area === "-"
+          ? "لا يوجد توقع بعد."
+          : `المنطقة الأكثر عرضة للتكدس القادم هي <strong>${prediction.area}</strong>، ${prediction.reason} ودرجة التوقع الحالية هي <strong>${prediction.score}</strong>.`;
+
+      document.getElementById("hotspotBanner").innerHTML =
+        hotspot.area === "-"
+          ? `<div class="pulse-dot" style="background:var(--success)"></div><span>لا توجد منطقة حرجة الآن.</span>`
+          : `<div class="pulse-dot"></div><span>أخطر منطقة حاليًا هي <strong>${hotspot.area}</strong> وتحتاج أولوية في التدخل.</span>`;
+    }
+
+    function renderReports(){
+      const list = getFilteredReports();
+      reportsList.innerHTML = "";
+
+      if(!list.length){
+        reportsList.innerHTML = `
+          <div class="report-card">
+            <p class="center muted">لا توجد بلاغات مطابقة للفلترة الحالية.</p>
+          </div>
+        `;
+        return;
+      }
+
+      list.forEach(report => {
+        const priorityScore = getPriorityScore(report);
+        const priorityLabel = getPriorityLabel(priorityScore);
+        const levelClass = report.level === "مرتفع" ? "high" : report.level === "متوسط" ? "medium" : "low";
+        const statusClass = report.status === "تمت المعالجة" ? "solved" : "active";
+
+        const card = document.createElement("div");
+        card.className = "report-card";
+
+        card.innerHTML = `
+          <div class="report-top">
+            <div class="report-title">
+              <strong>${report.area} — ${report.wasteType}</strong>
+              <small>بواسطة: ${report.name} | ${formatDate(report.createdAt)}</small>
+            </div>
+
+            <div class="chips">
+              <span class="chip ${levelClass}">${report.level}</span>
+              <span class="chip ${statusClass}">${report.status}</span>
+              <span class="chip ${getPriorityClass(priorityLabel)}">أولوية ${priorityLabel}</span>
+            </div>
+          </div>
+
+          <div class="report-desc">${report.description}</div>
+
+          <div class="report-meta">
+            <div class="meta-box">
+              <small>الموقع</small>
+              <strong>${report.street || "غير محدد"}</strong>
+            </div>
+            <div class="meta-box">
+              <small>القرب من</small>
+              <strong>${report.proximity || "لا يوجد"}</strong>
+            </div>
+            <div class="meta-box">
+              <small>درجة الأولوية</small>
+              <strong>${priorityScore}</strong>
+            </div>
+            <div class="meta-box">
+              <small>العمر</small>
+              <strong>${daysSince(report.createdAt)} يوم</strong>
+            </div>
+          </div>
+
+          <div class="before-after">
+            <div class="image-box">
+              <div class="image-label">قبل</div>
+              <div class="image-preview">
+                ${report.beforeImage ? `<img src="${report.beforeImage}" alt="قبل">` : `<span>لا توجد صورة</span>`}
+              </div>
+            </div>
+            <div class="image-box">
+              <div class="image-label">بعد</div>
+              <div class="image-preview">
+                ${report.afterImage ? `<img src="${report.afterImage}" alt="بعد">` : `<span>لا توجد صورة</span>`}
+              </div>
+            </div>
+          </div>
+
+          <div class="timeline">
+            ${(report.timeline || []).map(step => `
+              <div class="timeline-step">
+                <div class="timeline-dot"></div>
+                <div>
+                  <strong>${step.title}</strong>
+                  <small>${step.date} — ${step.note}</small>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+
+          <div class="report-actions">
+            <button class="tiny-btn info" onclick="focusReportOnMap(${report.id})">📍 عرض على الخريطة</button>
+            <button class="tiny-btn warn" onclick="addReviewStep(${report.id})">🕒 مراجعة</button>
+            <button class="tiny-btn success" onclick="markSolved(${report.id})">✅ تم التنظيف</button>
+            <button class="tiny-btn" onclick="promptAfterImage(${report.id})">🖼️ إضافة صورة بعد</button>
+            <button class="tiny-btn danger" onclick="deleteReport(${report.id})">🗑️ حذف</button>
+          </div>
+        `;
+
+        reportsList.appendChild(card);
+      });
+    }
+
+    function renderBeforeAfterShowcase(){
+      const item = [...reports].reverse().find(r => r.beforeImage || r.afterImage);
+      if(!item){
+        beforeAfterShowcase.innerHTML = `<p class="muted center">لا توجد صور معروضة حاليًا.</p>`;
+        return;
+      }
+
+      beforeAfterShowcase.innerHTML = `
+        <div class="before-after">
+          <div class="image-box">
+            <div class="image-label">قبل التنظيف — ${item.area}</div>
+            <div class="image-preview">
+              ${item.beforeImage ? `<img src="${item.beforeImage}" alt="قبل">` : `<span>لا توجد صورة قبل</span>`}
+            </div>
+          </div>
+          <div class="image-box">
+            <div class="image-label">بعد التنظيف — ${item.area}</div>
+            <div class="image-preview">
+              ${item.afterImage ? `<img src="${item.afterImage}" alt="بعد">` : `<span>لا توجد صورة بعد</span>`}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ===============================
+       Map
+    =============================== */
+    function initMap(){
+      map = L.map("map", {
+        zoomControl: true,
+        minZoom: 14,
+        maxZoom: 18,
+        maxBounds: SHAJARA_BOUNDS,
+        maxBoundsViscosity: 1.0
+      }).setView(SHAJARA_CENTER, 15);
+
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap"
+      }).addTo(map);
+
+      markerLayer = L.layerGroup().addTo(map);
+
+      if (typeof L.heatLayer === "function") {
+        heatLayer = L.heatLayer([], {
+          radius: 35,
+          blur: 28,
+          maxZoom: 17,
+          minOpacity: 0.25,
+          gradient: {
+            0.2: "#16a34a",
+            0.45: "#f59e0b",
+            0.8: "#d92d20"
+          }
+        }).addTo(map);
+      } else {
+        heatLayer = L.layerGroup().addTo(map);
+      }
+
+      shajaraBoundary = L.rectangle(SHAJARA_BOUNDS, {
+        color: "#1f7a3d",
+        weight: 2,
+        fillOpacity: 0.03,
+        dashArray: "6 6"
+      }).addTo(map).bindPopup("حدود بلدة الشجرة");
+
+      map.on("click", (e) => {
+        if(!SHAJARA_BOUNDS.contains(e.latlng)) return;
+        if(mapClickMarker){
+          map.removeLayer(mapClickMarker);
+        }
+        mapClickMarker = L.marker(e.latlng).addTo(map).bindPopup("📍 موقع محدد للإبلاغ").openPopup();
+        fillReportFromMap(e.latlng.lat, e.latlng.lng);
+      });
+
+      renderMap();
+    }
+
+    function renderMap(){
+      if(!map) return;
+
+      markerLayer.clearLayers();
+
+      if (heatLayer && typeof heatLayer.setLatLngs === "function") {
+        heatLayer.setLatLngs([]);
+      } else if (heatLayer && typeof heatLayer.clearLayers === "function") {
+        heatLayer.clearLayers();
+      }
+
+      const hotspot = getHotspot();
+      const grouped = {};
+      const heatPoints = [];
+
+      reports.forEach(r => {
+        if(!grouped[r.area]) grouped[r.area] = [];
+        grouped[r.area].push(r);
+
+        if(r.status === "نشط"){
+          heatPoints.push([r.lat, r.lng, levelWeight(r.level) / 3 + 0.25]);
+        }
+      });
+
+      if (heatLayer && typeof heatLayer.setLatLngs === "function") {
+        heatLayer.setLatLngs(heatPoints);
+      }
+
+      Object.keys(grouped).forEach(area => {
+        const areaReports = grouped[area];
+        const base = areaDefaults[area];
+        const lat = areaReports[areaReports.length - 1].lat || base.lat;
+        const lng = areaReports[areaReports.length - 1].lng || base.lng;
+
+        const activeAreaReports = areaReports.filter(r => r.status === "نشط");
+        const severity = activeAreaReports.reduce((sum, r) => sum + levelWeight(r.level), 0);
+        const radius = Math.max(130, severity * 58);
+        const color = severity >= 6 ? "#d92d20" : severity >= 3 ? "#f59e0b" : "#16a34a";
+
+        if (!(heatLayer && typeof heatLayer.setLatLngs === "function")) {
+          const heatCircle = L.circle([lat, lng], {
+            radius,
+            color,
+            fillColor: color,
+            fillOpacity: .14,
+            weight: 2
+          }).addTo(heatLayer);
+
+          heatCircle.bindPopup(`
+            <div style="line-height:1.8;font-family:Tahoma,Arial,sans-serif">
+              <strong>${area}</strong><br>
+              البلاغات النشطة: ${activeAreaReports.length}<br>
+              شدة التكدس: ${severity}
+            </div>
+          `);
+        }
+
+        const markerColor = area === hotspot.area ? "#d92d20" : color;
+        const marker = L.circleMarker([lat, lng], {
+          radius: area === hotspot.area ? 14 : 10,
+          color: "#fff",
+          weight: 3,
+          fillColor: markerColor,
+          fillOpacity: 1
+        }).addTo(markerLayer);
+
+        const latest = areaReports[areaReports.length - 1];
+        marker.bindPopup(`
+          <div style="line-height:1.9;font-family:Tahoma,Arial,sans-serif">
+            <strong>${area}</strong><br>
+            آخر بلاغ: ${latest.wasteType}<br>
+            الحالة: ${latest.status}<br>
+            الشارع: ${latest.street || "غير محدد"}<br>
+            الخطورة: ${latest.level}
+          </div>
+        `);
+
+        marker.on("click", () => {
+          document.getElementById("mapInfoText").innerHTML = `
+            المنطقة: <strong>${area}</strong><br>
+            عدد البلاغات في المنطقة: <strong>${areaReports.length}</strong><br>
+            البلاغات النشطة: <strong>${activeAreaReports.length}</strong><br>
+            آخر حالة: <strong>${latest.status}</strong><br>
+            آخر وصف: <strong>${latest.description}</strong>
+          `;
+        });
+      });
+    }
+
+    function focusReportOnMap(id){
+      const report = reports.find(r => r.id === id);
+      if(!report || !map) return;
+      map.panInsideBounds(SHAJARA_BOUNDS);
+      map.setView([report.lat, report.lng], 16);
+      document.getElementById("mapSection").scrollIntoView({ behavior: "smooth" });
+      document.getElementById("mapInfoText").innerHTML = `
+        المنطقة: <strong>${report.area}</strong><br>
+        النوع: <strong>${report.wasteType}</strong><br>
+        الوصف: <strong>${report.description}</strong><br>
+        القرب من: <strong>${report.proximity}</strong>
+      `;
+      updateNearestReport(report.lat, report.lng);
+      toast("عرض على الخريطة", `تم نقل الخريطة إلى بلاغ ${report.area}.`, "info");
+    }
+
+    /* ===============================
+       Charts
+    =============================== */
+    function getCountsByArea(){
+      const counts = {
+        "الحي الشرقي": 0,
+        "الحي الغربي": 0,
+        "وسط البلدة": 0,
+        "المنطقة الشمالية": 0
+      };
+      reports.forEach(r => counts[r.area]++);
+      return counts;
+    }
+
+    function getCountsByType(){
+      const counts = {};
+      reports.forEach(r => counts[r.wasteType] = (counts[r.wasteType] || 0) + 1);
+      return counts;
+    }
+
+    function getCountsByStatus(){
+      return {
+        "نشط": reports.filter(r => r.status === "نشط").length,
+        "تمت المعالجة": reports.filter(r => r.status === "تمت المعالجة").length
+      };
+    }
+
+    function getCountsByLevel(){
+      return {
+        "منخفض": reports.filter(r => r.level === "منخفض").length,
+        "متوسط": reports.filter(r => r.level === "متوسط").length,
+        "مرتفع": reports.filter(r => r.level === "مرتفع").length
+      };
+    }
+
+    function buildChart(id, type, dataObj, label){
+      const ctx = document.getElementById(id).getContext("2d");
+      if(charts[id]) charts[id].destroy();
+
+      charts[id] = new Chart(ctx, {
+        type,
+        data: {
+          labels: Object.keys(dataObj),
+          datasets: [{
+            label,
+            data: Object.values(dataObj),
+            borderWidth: 2,
+            backgroundColor: [
+              "rgba(31,122,61,.7)",
+              "rgba(37,99,235,.6)",
+              "rgba(245,158,11,.7)",
+              "rgba(217,45,32,.65)",
+              "rgba(125,223,149,.65)"
+            ],
+            borderColor: [
+              "rgba(31,122,61,1)",
+              "rgba(37,99,235,1)",
+              "rgba(245,158,11,1)",
+              "rgba(217,45,32,1)",
+              "rgba(125,223,149,1)"
+            ]
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              labels: {
+                color: getComputedStyle(document.body).getPropertyValue('--text')
+              }
+            }
+          },
+          scales: type === "bar" ? {
+            y: {
+              beginAtZero: true,
+              ticks: { color: getComputedStyle(document.body).getPropertyValue('--text') },
+              grid: { color: "rgba(127,127,127,.12)" }
+            },
+            x: {
+              ticks: { color: getComputedStyle(document.body).getPropertyValue('--text') },
+              grid: { display: false }
+            }
+          } : {}
+        }
+      });
+    }
+
+    function renderCharts(){
+      buildChart("areasChart", "bar", getCountsByArea(), "عدد البلاغات");
+      buildChart("typesChart", "doughnut", getCountsByType(), "الأنواع");
+      buildChart("statusChart", "pie", getCountsByStatus(), "الحالة");
+      buildChart("levelsChart", "bar", getCountsByLevel(), "المستويات");
+    }
+
+    /* ===============================
+       Actions
+    =============================== */
+    function addReviewStep(id){
+      const report = reports.find(r => r.id === id);
+      if(!report) return;
+      report.timeline.push(createTimelineEntry("تمت مراجعة البلاغ", "تمت مراجعته من الإدارة."));
+      saveReports();
+      renderAll();
+      toast("تمت المراجعة", `تمت إضافة خطوة مراجعة لبلاغ ${report.area}.`, "warning");
+    }
+
+    function markSolved(id){
+      const report = reports.find(r => r.id === id);
+      if(!report) return;
+
+      if(report.status === "تمت المعالجة"){
+        toast("معلومة", "هذا البلاغ مغلق بالفعل.", "info");
+        return;
+      }
+
+      report.status = "تمت المعالجة";
+      report.solvedAt = new Date().toISOString();
+      report.timeline.push(createTimelineEntry("تم تنظيف الموقع", "تمت معالجة المشكلة وإغلاق البلاغ."));
+      saveReports();
+      renderAll();
+      toast("تم الإغلاق", `تمت معالجة البلاغ في ${report.area}.`, "success");
+    }
+
+    function promptAfterImage(id){
+      const report = reports.find(r => r.id === id);
+      if(!report) return;
+      const url = prompt("أدخلي رابط صورة بعد التنظيف:");
+      if(url !== null){
+        report.afterImage = url.trim();
+        report.timeline.push(createTimelineEntry("تم تحديث صور البلاغ", "تمت إضافة صورة بعد التنظيف."));
+        saveReports();
+        renderAll();
+        toast("تم التحديث", "تمت إضافة صورة بعد التنظيف.", "info");
+      }
+    }
+
+    function deleteReport(id){
+      const report = reports.find(r => r.id === id);
+      if(!report) return;
+
+      const ok = confirm(`هل تريدين حذف بلاغ ${report.area}؟`);
+      if(!ok) return;
+
+      reports = reports.filter(r => r.id !== id);
+      saveReports();
+      renderAll();
+      toast("تم الحذف", `تم حذف البلاغ من ${report.area}.`, "danger");
+    }
+
+    window.focusReportOnMap = focusReportOnMap;
+    window.markSolved = markSolved;
+    window.deleteReport = deleteReport;
+    window.promptAfterImage = promptAfterImage;
+    window.addReviewStep = addReviewStep;
+
+    /* ===============================
+       Export PDF
+    =============================== */
+    function exportPDF(){
+      const total = reports.length;
+      const active = reports.filter(r => r.status === "نشط").length;
+      const solved = reports.filter(r => r.status === "تمت المعالجة").length;
+      const hotspot = getHotspot();
+      const cleanliness = getCleanlinessIndex();
+      const prediction = getPrediction();
+
+      const html = `
+        <div style="font-family:Tahoma,Arial,sans-serif; direction:rtl; padding:25px; color:#111;">
+          <h1 style="color:#1f7a3d;">تقرير مشروع نظافة الشجرة</h1>
+          <p>تاريخ التصدير: ${new Date().toLocaleString("ar-EG")}</p>
+          <hr>
+
+          <h2>ملخص عام</h2>
+          <p>إجمالي البلاغات: <strong>${total}</strong></p>
+          <p>البلاغات النشطة: <strong>${active}</strong></p>
+          <p>تمت المعالجة: <strong>${solved}</strong></p>
+          <p>أخطر منطقة: <strong>${hotspot.area}</strong></p>
+          <p>مؤشر النظافة: <strong>${cleanliness}%</strong></p>
+          <p>المنطقة المتوقعة للتكدس: <strong>${prediction.area}</strong></p>
+
+          <h2>تفاصيل البلاغات</h2>
+          ${reports.map((r, index) => `
+            <div style="margin-bottom:18px; padding:12px; border:1px solid #ddd; border-radius:10px;">
+              <h3>${index + 1}. ${r.area} — ${r.wasteType}</h3>
+              <p><strong>المُبلِّغ:</strong> ${r.name}</p>
+              <p><strong>المستوى:</strong> ${r.level}</p>
+              <p><strong>الحالة:</strong> ${r.status}</p>
+              <p><strong>القرب من:</strong> ${r.proximity}</p>
+              <p><strong>الشارع:</strong> ${r.street || "غير محدد"}</p>
+              <p><strong>الوصف:</strong> ${r.description}</p>
+              <p><strong>الأولوية:</strong> ${getPriorityLabel(getPriorityScore(r))} (${getPriorityScore(r)})</p>
+              <p><strong>التاريخ:</strong> ${formatDate(r.createdAt)}</p>
+            </div>
+          `).join("")}
+        </div>
+      `;
+
+      const element = document.createElement("div");
+      element.innerHTML = html;
+
+      html2pdf()
+        .set({
+          margin: 10,
+          filename: "تقرير_نظافة_الشجرة.pdf",
+          image: { type: "jpeg", quality: 0.98 },
+          html2canvas: { scale: 2, useCORS: true },
+          jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
+        })
+        .from(element)
+        .save();
+
+      toast("جاري التصدير", "تم بدء إنشاء تقرير PDF.", "info");
+    }
+
+    /* ===============================
+       Form Submit
+    =============================== */
+    reportForm.addEventListener("submit", function(e){
+      e.preventDefault();
+
+      const name = document.getElementById("reporterName").value.trim();
+      const area = document.getElementById("area").value;
+      const wasteType = document.getElementById("wasteType").value;
+      const level = document.getElementById("level").value;
+      const street = document.getElementById("street").value.trim();
+      const proximity = document.getElementById("proximity").value;
+      const description = document.getElementById("description").value.trim();
+      const beforeImage = document.getElementById("beforeImage").value.trim();
+      const afterImage = document.getElementById("afterImage").value.trim();
+
+      let lat = parseFloat(document.getElementById("lat").value);
+      let lng = parseFloat(document.getElementById("lng").value);
+
+      if(!name || !area || !wasteType || !level || !description){
+        toast("تنبيه", "يرجى تعبئة الحقول المطلوبة.", "warning");
+        return;
+      }
+
+      if(isNaN(lat) || isNaN(lng)){
+        lat = areaDefaults[area].lat;
+        lng = areaDefaults[area].lng;
+      }
+
+      const newReport = {
+        id: Date.now(),
+        name,
+        area,
+        wasteType,
+        level,
+        street,
+        proximity,
+        lat,
+        lng,
+        description,
+        beforeImage,
+        afterImage,
+        status: "نشط",
+        createdAt: new Date().toISOString(),
+        solvedAt: null,
+        timeline: [
+          createTimelineEntry("تم تقديم البلاغ", "تم تسجيل البلاغ الجديد في النظام."),
+          createTimelineEntry("تم إرسال تنبيه", "تم إشعار الإدارة بوجود بلاغ جديد.")
+        ]
+      };
+
+      reports.push(newReport);
+      saveReports();
+      renderAll();
+
+      if(level === "مرتفع"){
+        toast("تحذير", `تم تسجيل بلاغ عالي الخطورة في ${area}.`, "danger");
+      } else if(level === "متوسط"){
+        toast("تم الإرسال", `تمت إضافة بلاغ متوسط في ${area}.`, "warning");
+      } else {
+        toast("نجاح", `تم إرسال البلاغ بنجاح في ${area}.`, "success");
+      }
+
+      const hotspot = getHotspot();
+      if(hotspot.area === area){
+        toast("منطقة حرجة", `${area} أصبحت من أكثر المناطق احتياجًا للتدخل.`, "danger");
+      }
+
+      reportForm.reset();
+    });
+
+    /* ===============================
+       Filters
+    =============================== */
+    ["filterArea","filterLevel","filterType","filterStatus","sortBy"].forEach(id => {
+      document.getElementById(id).addEventListener("change", renderReports);
+    });
+
+    document.getElementById("clearFilters").addEventListener("click", () => {
+      document.getElementById("filterArea").value = "الكل";
+      document.getElementById("filterLevel").value = "الكل";
+      document.getElementById("filterType").value = "الكل";
+      document.getElementById("filterStatus").value = "الكل";
+      document.getElementById("sortBy").value = "newest";
+      renderReports();
+    });
+
+    /* ===============================
+       Theme / Login / Buttons
+    =============================== */
+    function applySavedTheme(){
+      const saved = localStorage.getItem(THEME_KEY);
+      if(saved === "dark"){
+        document.body.classList.add("dark");
+        themeToggle.textContent = "☀️ الوضع النهاري";
+      } else {
+        themeToggle.textContent = "🌙 الوضع الليلي";
+      }
+    }
+
+    themeToggle.addEventListener("click", () => {
+      document.body.classList.toggle("dark");
+      const isDark = document.body.classList.contains("dark");
+      localStorage.setItem(THEME_KEY, isDark ? "dark" : "light");
+      themeToggle.textContent = isDark ? "☀️ الوضع النهاري" : "🌙 الوضع الليلي";
+      renderCharts();
+    });
+
+    document.querySelectorAll(".role-tag").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".role-tag").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentRole = btn.dataset.role;
+      });
+    });
+
+    document.getElementById("loginBtn").addEventListener("click", () => {
+      const name = document.getElementById("loginName").value.trim() || "مستخدم";
+      const email = document.getElementById("loginEmail").value.trim();
+      localStorage.setItem(USER_KEY, JSON.stringify({ name, email, role: currentRole }));
+      toast("تم الدخول", `مرحبًا ${name}، تم تسجيلك كـ ${currentRole === "admin" ? "مسؤول" : "مستخدم عادي"}.`, "success");
+    });
+
+    document.getElementById("seedDataBtn").addEventListener("click", () => {
+      const extra = [
+        {
+          id: Date.now() + 100,
+          name: "خالد",
+          area: "وسط البلدة",
+          wasteType: "حاوية ممتلئة",
+          level: "متوسط",
+          street: "قرب المسجد",
+          proximity: "مسجد",
+          lat: 32.5050,
+          lng: 35.8971,
+          description: "الحاوية ممتلئة بالكامل منذ يومين.",
+          beforeImage: "",
+          afterImage: "",
+          status: "نشط",
+          createdAt: new Date().toISOString(),
+          solvedAt: null,
+          timeline: [createTimelineEntry("تم تقديم البلاغ", "بيانات تجريبية أضيفت للنظام.")]
+        },
+        {
+          id: Date.now() + 101,
+          name: "نور",
+          area: "المنطقة الشمالية",
+          wasteType: "نفايات منزلية",
+          level: "منخفض",
+          street: "منطقة سكنية",
+          proximity: "منطقة سكنية",
+          lat: 32.5130,
+          lng: 35.8971,
+          description: "تجمع بسيط للأكياس يحتاج مرور سيارة النظافة.",
+          beforeImage: "",
+          afterImage: "",
+          status: "نشط",
+          createdAt: new Date().toISOString(),
+          solvedAt: null,
+          timeline: [createTimelineEntry("تم تقديم البلاغ", "بيانات تجريبية أضيفت للنظام.")]
+        }
+      ];
+      reports.push(...extra);
+      saveReports();
+      renderAll();
+      toast("تمت الإضافة", "تمت إضافة بيانات تجريبية جديدة.", "info");
+    });
+
+    document.getElementById("resetDataBtn").addEventListener("click", () => {
+      const ok = confirm("هل تريدين إعادة ضبط جميع البيانات؟");
+      if(!ok) return;
+      reports = defaultSeedData();
+      saveReports();
+      renderAll();
+      toast("تمت الإعادة", "تمت إعادة ضبط البيانات.", "danger");
+    });
+
+    document.getElementById("exportPdfBtn").addEventListener("click", exportPDF);
+    document.getElementById("exportPdfBtnTop").addEventListener("click", exportPDF);
+
+    document.getElementById("reportHereBtn").addEventListener("click", () => {
+      document.getElementById("reports").scrollIntoView({ behavior: "smooth" });
+      document.getElementById("reporterName").focus();
+      toast("جاهز للإبلاغ", "تم تجهيز الموقع المحدد داخل نموذج البلاغ.", "info");
+    });
+
+    document.getElementById("clearMapSelectionBtn").addEventListener("click", () => {
+      if(map && mapClickMarker){
+        map.removeLayer(mapClickMarker);
+        mapClickMarker = null;
+      }
+      document.getElementById("mapClickInfo").textContent = "اضغطي على أي مكان داخل بلدة الشجرة ليتم تحديده تلقائيًا ثم ابدئي البلاغ فورًا.";
+      document.getElementById("nearestReportText").textContent = "اختاري نقطة من الخريطة أولًا لعرض أقرب بلاغ موجود.";
+      document.getElementById("lat").value = "";
+      document.getElementById("lng").value = "";
+    });
+
+    document.getElementById("floatingReportBtn").addEventListener("click", () => {
+      document.getElementById("reports").scrollIntoView({ behavior: "smooth" });
+      document.getElementById("reporterName").focus();
+    });
+
+
+    /* ===============================
+       QR Code
+    =============================== */
+    function renderQRCode(){
+      const qrContainer = document.getElementById("qrCode");
+      qrContainer.innerHTML = "";
+      new QRCode(qrContainer, {
+        text: window.location.href.split("#")[0] + "#reports",
+        width: 180,
+        height: 180,
+        colorDark: "#1f7a3d",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.H
+      });
+    }
+
+    /* ===============================
+       Main Render
+    =============================== */
+    function renderAll(){
+      renderDashboard();
+      renderReports();
+      renderMap();
+      renderCharts();
+      renderBeforeAfterShowcase();
+    }
+
+    /* ===============================
+       Init
+    =============================== */
+    window.addEventListener("load", () => {
+      applySavedTheme();
+      initMap();
+      renderQRCode();
+      renderAll();
+
+      setTimeout(() => splash.classList.add("hide"), 2600);
+
+      const hotspot = getHotspot();
+      if(hotspot.area !== "-"){
+        toast("متابعة مباشرة", `أكثر منطقة تحتاج تدخل الآن هي ${hotspot.area}.`, "danger");
+      } else {
+        toast("حالة جيدة", "لا توجد مناطق حرجة حاليًا.", "success");
+      }
+    });
+  </script>
+</body>
+</html>
